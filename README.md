@@ -1,5 +1,10 @@
 # APAC company and filing tools for MCP and n8n
 
+> **Live Status (2026-12-18):**
+> - **Live on Apify Store:** [Singapore ACRA Corporate Registry & KYB Lookup](https://apify.com/apac_data_labs/singapore-acra-kyb) (`apac_data_labs/singapore-acra-kyb`) & [Taiwan Corporate Registry (GCIS) & KYB Lookup](https://apify.com/apac_data_labs/taiwan-gcis-kyb) (`apac_data_labs/taiwan-gcis-kyb`)
+> - **Private Preview:** `hkex-filings-mcp` is currently held in private preview pending written commercial redistribution clearance under HKEX Terms of Use.
+
+
 Use Singapore and Taiwan registration data to review a vendor list, or route newly released Hong Kong issuer notices to a research team. This repository contains client configurations and automation templates. Processing runs in your Apify account through Actors from `apac_data_labs`.
 
 | Actor | Try this input | Key in the result |
