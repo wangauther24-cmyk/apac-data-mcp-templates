@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "apac-data": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-remote",
+        "https://mcp.apify.com?tools=apac_data_labs/singapore-acra-kyb,apac_data_labs/hkex-filings-mcp,apac_data_labs/taiwan-gcis-kyb"
+      ]
+    }
+  }
+}

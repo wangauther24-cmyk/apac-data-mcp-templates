@@ -1,0 +1,113 @@
+{
+  "name": "Taiwan | GCIS supplier registration review",
+  "nodes": [
+    {
+      "id": "e4fc8ca9-22bd-4c34-9d57-b022300a4e68",
+      "name": "Run review",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "e2c576b3-0ffd-4049-b7d6-a0500a4e1119",
+      "name": "Lookup input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return [{ json: {\n  \"taxIds\": [\n    \"22099131\",\n    \"04541302\"\n  ],\n  \"statusFilter\": \"ALL\",\n  \"includeBusinessItems\": true,\n  \"maxItems\": 2\n} }];"
+      }
+    },
+    {
+      "id": "ba5dea61-0e19-44c9-986e-ad97192dd432",
+      "name": "apac_data_labs/taiwan-gcis-kyb",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        300
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/actors/apac_data_labs~taiwan-gcis-kyb/run-sync-get-dataset-items?format=json&clean=true&maxTotalChargeUsd=0.20",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 310000
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "4ce0cba5-a653-4df3-91fc-896b4f510b37",
+      "name": "Review each requested ID",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        300
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const requested = $('Lookup input').first().json.taxIds;\nconst byId = new Map($input.all().map(({json}) => [json.businessAccountingNo, json]));\nreturn [...new Set(requested)].map(id => {\n  const record = byId.get(id);\n  const review = !record ? 'No result returned — check ID, filters and spending cap' :\n    record.isActive ? 'Registration appears active — verify independently' : 'Review registration status';\n  return {json: {requestedId: id, review, record: record ?? null}};\n});"
+      }
+    }
+  ],
+  "connections": {
+    "Run review": {
+      "main": [
+        [
+          {
+            "node": "Lookup input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lookup input": {
+      "main": [
+        [
+          {
+            "node": "apac_data_labs/taiwan-gcis-kyb",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "apac_data_labs/taiwan-gcis-kyb": {
+      "main": [
+        [
+          {
+            "node": "Review each requested ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Hong_Kong"
+  },
+  "pinData": {},
+  "versionId": "e0ec04fa-7b81-4b61-8d4f-4e45957acf26",
+  "tags": []
+}

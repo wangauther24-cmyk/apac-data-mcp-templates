@@ -1,0 +1,124 @@
+{
+  "name": "Singapore | Daily ACRA supplier status review",
+  "nodes": [
+    {
+      "id": "1459393f-9fe5-44c5-a763-994e6a30bef4",
+      "name": "Schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 9,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "dec716e4-8873-4dec-85d0-8c6aae304527",
+      "name": "Lookup input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return [{ json: {\n  \"uens\": [\n    \"197501215D\",\n    \"199300049D\"\n  ],\n  \"namePrefixLetter\": \"S\",\n  \"statusFilter\": \"ALL\",\n  \"maxItems\": 2\n} }];"
+      }
+    },
+    {
+      "id": "3fd682da-6717-4b40-83d6-17a9174f8749",
+      "name": "apac_data_labs/singapore-acra-kyb",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        300
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/actors/apac_data_labs~singapore-acra-kyb/run-sync-get-dataset-items?format=json&clean=true&maxTotalChargeUsd=0.20",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 310000
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "93ccc99d-f509-4987-83bc-a154163845c7",
+      "name": "Review each requested ID",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        300
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const requested = $('Lookup input').first().json.uens;\nconst byId = new Map($input.all().map(({json}) => [json.uen, json]));\nreturn [...new Set(requested)].map(id => {\n  const record = byId.get(id);\n  const review = !record ? 'No result returned — check ID, filters and spending cap' :\n    record.isLive ? 'Registration appears active — verify independently' : 'Review registration status';\n  return {json: {requestedId: id, review, record: record ?? null}};\n});"
+      }
+    }
+  ],
+  "connections": {
+    "Schedule": {
+      "main": [
+        [
+          {
+            "node": "Lookup input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lookup input": {
+      "main": [
+        [
+          {
+            "node": "apac_data_labs/singapore-acra-kyb",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "apac_data_labs/singapore-acra-kyb": {
+      "main": [
+        [
+          {
+            "node": "Review each requested ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Hong_Kong"
+  },
+  "pinData": {},
+  "versionId": "7431374e-a4e9-4a9a-8f91-61a3fb146b43",
+  "tags": []
+}

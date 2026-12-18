@@ -1,0 +1,156 @@
+{
+  "name": "Hong Kong | Hourly issuer filing alerts",
+  "nodes": [
+    {
+      "id": "e8728ef2-8023-44b2-aee1-d214826b81ab",
+      "name": "Schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 1,
+              "triggerAtMinute": 10
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ce7afc4c-d76e-4339-8307-937e281c7ed1",
+      "name": "Lookup input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return [{ json: {\n  \"stockCodes\": [\n    \"00700\",\n    \"09988\"\n  ],\n  \"language\": \"E\",\n  \"market\": \"SEHK\",\n  \"maxItems\": 50\n} }];"
+      }
+    },
+    {
+      "id": "000092e0-0ab3-4ce6-b0c0-fdcb92af32ed",
+      "name": "apac_data_labs/hkex-filings-mcp",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        300
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/actors/apac_data_labs~hkex-filings-mcp/run-sync-get-dataset-items?format=json&clean=true&maxTotalChargeUsd=0.20",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 310000
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "e9741c06-35b9-4b62-8013-2736027647b5",
+      "name": "Only new filings",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        300
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const state = $getWorkflowStaticData('node');\nconst seen = new Set(state.newsIds ?? []);\nconst fresh = [];\nfor (const {json} of $input.all()) {\n  if (!json.newsId || seen.has(json.newsId)) continue;\n  seen.add(json.newsId);\n  fresh.push({json});\n}\n// n8n persists static data only after a successful production execution.\nstate.newsIds = [...seen].slice(-2000);\nreturn fresh.reverse();"
+      }
+    },
+    {
+      "id": "6569452e-5da9-45f2-9990-79cc94de1c44",
+      "name": "Send to approved webhook",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        960,
+        300
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://replace-me.invalid/hkex",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "alwaysOutputData": true
+    }
+  ],
+  "connections": {
+    "Schedule": {
+      "main": [
+        [
+          {
+            "node": "Lookup input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lookup input": {
+      "main": [
+        [
+          {
+            "node": "apac_data_labs/hkex-filings-mcp",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "apac_data_labs/hkex-filings-mcp": {
+      "main": [
+        [
+          {
+            "node": "Only new filings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Only new filings": {
+      "main": [
+        [
+          {
+            "node": "Send to approved webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Hong_Kong"
+  },
+  "pinData": {},
+  "versionId": "87bf9609-3961-4723-8e32-6e65509c8e71",
+  "tags": []
+}

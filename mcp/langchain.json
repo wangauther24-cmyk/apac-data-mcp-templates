@@ -1,0 +1,9 @@
+{
+  "apac-data": {
+    "transport": "http",
+    "url": "https://mcp.apify.com?tools=apac_data_labs/singapore-acra-kyb,apac_data_labs/hkex-filings-mcp,apac_data_labs/taiwan-gcis-kyb",
+    "headers": {
+      "Authorization": "Bearer ${APIFY_TOKEN}"
+    }
+  }
+}
